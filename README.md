@@ -1,21 +1,26 @@
-# FastAPI Calculator — PostgreSQL & CI/CD
+# FastAPI Calculator — PostgreSQL, JWT Authentication & CI/CD
 
 ## Project Overview
 
-This project is a web-based calculator built using Python and FastAPI. Throughout Modules 8, 9, and 10, I expanded the application by adding database functionality, user management, automated testing, Docker, and a CI/CD pipeline.
+This project is a web-based calculator built using Python and FastAPI. Throughout the previous modules, I expanded the application by adding database functionality, user management, automated testing, Docker, and a CI/CD pipeline.
 
-The goal of this project was to better understand how web applications work, how they connect to relational databases, and how automated testing and deployment can improve the development process.
+In this module, I implemented JWT authentication and created registration and login pages that allow users to securely create accounts, log in, and access authenticated functionality.
 
 ## Features
 
 - Web-based calculator using FastAPI
-- Basic mathematical operations: addition, subtraction, multiplication, and division
+- Addition, subtraction, multiplication, and division
 - PostgreSQL database integration
-- SQLAlchemy models for managing users
-- Pydantic schemas for validating user information
-- CRUD operations for interacting with the database
-- Argon2 password hashing for securely storing passwords
-- Automated unit, integration, and end-to-end testing
+- SQLAlchemy models and database operations
+- Pydantic input validation
+- Argon2 password hashing
+- JWT authentication and token expiration
+- User registration and login pages
+- Client-side form validation
+- Protected API endpoint
+- Login and logout functionality
+- Calculation BREAD operations
+- Automated unit, integration, and Playwright testing
 - Docker containerization
 - GitHub Actions CI/CD pipeline
 - Trivy security scanning
@@ -31,6 +36,9 @@ The goal of this project was to better understand how web applications work, how
 | SQLAlchemy | Database models and interactions |
 | Pydantic | Data validation |
 | Argon2 | Password hashing |
+| PyJWT | JWT generation and validation |
+| HTML, CSS, JavaScript | Front-end development |
+| Jinja2 | HTML templates |
 | Docker | Application containerization |
 | Docker Compose | Managing application services |
 | pytest | Automated testing |
@@ -42,54 +50,46 @@ The goal of this project was to better understand how web applications work, how
 
 ### 1. Clone the Repository
 
-```bash
-git clone https://github.com/dtm2222/module8_is601.git
-cd module8_is601
-```
+    git clone https://github.com/dtm2222/module8_is601.git
+    cd module8_is601
 
-### 2. Create a Virtual Environment
+### 2. Create and Activate a Virtual Environment
 
-```bash
-python -m venv venv
-```
-
-Activate the environment on Windows:
-
-```powershell
-.\venv\Scripts\Activate.ps1
-```
+    python -m venv venv
+    .\venv\Scripts\Activate.ps1
 
 ### 3. Install Dependencies
 
-```bash
-pip install -r requirements.txt
-```
+    pip install -r requirements.txt
+    python -m playwright install chromium
 
-### 4. Configure PostgreSQL
+### 4. Configure JWT Authentication
 
-This project uses PostgreSQL for storing user information and calculator-related data.
+Generate a JWT secret in PowerShell:
 
-Before running database functionality, configure the database connection using the environment variables expected by the application.
+    $env:JWT_SECRET_KEY = (python -c "import secrets; print(secrets.token_hex(32))")
 
-Do not commit database passwords or other credentials to GitHub.
+JWT secrets and production database credentials should never be committed to GitHub.
 
-### 5. Run the Application
+### 5. Run the Application with Docker
 
-```bash
-uvicorn main:app --reload
-```
+    docker compose up -d --build
 
-Open the application at:
+Docker Compose manages the FastAPI application, PostgreSQL database, and pgAdmin.
 
-http://localhost:8000
+## Application Pages
 
-FastAPI's interactive API documentation is available at:
-
-http://localhost:8000/docs
+| Page | URL |
+|---|---|
+| Calculator | http://localhost:8000 |
+| Registration | http://localhost:8000/register |
+| Login | http://localhost:8000/login |
+| API Documentation | http://localhost:8000/docs |
+| pgAdmin | http://localhost:5050 |
 
 ## Database Implementation
 
-For Module 10, I integrated SQLAlchemy with PostgreSQL to manage user information.
+The application uses SQLAlchemy and PostgreSQL to manage users and calculations.
 
 The User model includes:
 
@@ -98,85 +98,105 @@ The User model includes:
 - Password hash
 - Account creation timestamp
 
-I used Pydantic schemas to validate user data and implemented CRUD functions for database operations.
+Pydantic schemas validate user information, while Argon2 securely hashes passwords before they are stored in the database.
 
-I also added Argon2 password hashing so user passwords are not stored as plain text.
+## Authentication
+
+The application uses JSON Web Tokens (JWT) to authenticate users.
+
+- POST /register — Creates a new user account.
+- POST /login — Validates credentials and returns a JWT.
+- GET /me — Returns authenticated user information.
+
+The registration page validates email addresses, password length, and password confirmation.
+
+After a successful login, the JWT is stored in browser local storage and included in authenticated API requests. Tokens expire after 30 minutes. Logging out removes the token from local storage.
 
 ## Testing
 
 I used pytest and Playwright to verify the functionality of the application.
 
-### Test Results
+### Local Test Results
 
 | Test Type | Results |
 |---|---|
-| Unit and integration tests | 35 passed |
-| End-to-end tests | 3 passed |
-| Unit/integration code coverage | 94% |
+| Full test suite | 68 passed |
+| Authentication Playwright tests | 4 passed |
+| Overall code coverage | 92% |
+| Failed tests | 0 |
 
-Run unit and integration tests:
+### Playwright Authentication Tests
 
-```bash
-python -m pytest tests/unit tests/integration -q
-```
+- Successful user registration
+- Successful user login
+- Short password validation
+- Invalid login credentials and HTTP 401 response
 
-Run end-to-end tests:
+### Running Tests
 
-```bash
-python -m pytest tests/e2e -q
-```
+Stop the application container while keeping PostgreSQL running:
 
-End-to-end tests require the web application to be running in the expected test environment.
+    docker compose stop web
+
+Create a separate test database if it does not already exist:
+
+    docker compose exec db psql -U postgres -c "CREATE DATABASE fastapi_test_db;"
+
+Configure the test database in PowerShell:
+
+    $env:TEST_DATABASE_URL = "postgresql+psycopg2://postgres:postgres@localhost:5432/fastapi_test_db"
+    $env:DATABASE_URL = $env:TEST_DATABASE_URL
+
+Run all tests:
+
+    python -m pytest tests/ -v
+
+Run the authentication Playwright tests:
+
+    python -m pytest tests/e2e/test_auth.py -v --no-cov
+
+The Playwright test fixture automatically starts the FastAPI server.
 
 ## Docker
 
-I used Docker to containerize the FastAPI application and Docker Compose to manage the application alongside PostgreSQL.
+Docker is used to containerize the FastAPI application and Docker Compose manages the application alongside PostgreSQL.
 
-Build the Docker image locally:
+Build the application:
 
-```bash
-docker build -t module10-fastapi-calculator .
-```
+    docker compose up -d --build
 
-Download the published image:
+Download the Docker image:
 
-```bash
-docker pull dtm2222/module10-fastapi-calculator:latest
-```
+    docker pull dtm2222/module12-fastapi-calculator:latest
 
-The container requires the appropriate database configuration for PostgreSQL-dependent functionality.
+The container requires a valid database connection and JWT secret for authentication functionality.
 
 ## CI/CD Pipeline
 
-For Module 10, I created a GitHub Actions workflow to automate testing, security checks, and deployment.
+The GitHub Actions workflow automates testing, security scanning, and deployment.
 
 The pipeline performs the following steps:
 
-1. Runs Python tests using a PostgreSQL test database.
-2. Builds the Docker image.
-3. Scans the image for HIGH and CRITICAL security vulnerabilities using Trivy.
-4. Deploys the image to Docker Hub when the required checks pass.
+1. Configures a PostgreSQL test database.
+2. Installs Python and Playwright dependencies.
+3. Configures a JWT secret for testing.
+4. Runs unit, integration, and end-to-end tests.
+5. Builds the Docker image.
+6. Scans the image using Trivy.
+7. Deploys the image to Docker Hub after the required checks pass.
 
-The workflow uses GitHub repository secrets to securely authenticate with Docker Hub.
-
-### CI/CD Results
-
-All three workflow jobs completed successfully:
-
-- Run Python Tests — Passed
-- Docker Security Scan — Passed
-- Deploy to Docker Hub — Passed
+GitHub repository secrets are used to securely authenticate with Docker Hub.
 
 ## Challenges and What I Learned
 
-One of the biggest challenges I faced was getting all the different components to work together, especially PostgreSQL, Docker, and GitHub Actions.
+One of the biggest challenges in this module was getting JWT authentication, PostgreSQL, and Docker to work together. I encountered database connection issues because the application container was attempting to connect to PostgreSQL through localhost instead of the Docker database service.
 
-I also ran into issues with Docker security vulnerabilities and compatibility problems after updating dependencies. By reviewing the errors, modifying the application, and rerunning my tests, I was able to resolve these problems.
+After updating the environment variables and database connection, I was able to successfully register and authenticate users inside Docker.
 
-This project helped me better understand how a web application is developed, tested, secured, and deployed.
+This module helped me better understand how front-end applications communicate with APIs, how JWT authentication works, and how Playwright can automate testing of user interactions.
 
 ## Project Links
 
 **GitHub Repository:** https://github.com/dtm2222/module8_is601
 
-**Docker Hub Repository:** https://hub.docker.com/r/dtm2222/module10-fastapi-calculator
+**Docker Hub Repository:** https://hub.docker.com/r/dtm2222/module12-fastapi-calculator

@@ -46,18 +46,9 @@ jobs:
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
 
-      - name: Start FastAPI server
+      - name: Generate JWT secret
         run: |
-          nohup python -m uvicorn main:app --host 127.0.0.1 --port 8000 > fastapi.log 2>&1 &
-          for i in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:8000/ > /dev/null; then
-              echo "FastAPI is ready"
-              exit 0
-            fi
-            sleep 1
-          done
-          cat fastapi.log
-          exit 1
+          echo "JWT_SECRET_KEY=$(python -c 'import secrets; print(secrets.token_hex(32))')" >> "$GITHUB_ENV"
 
       - name: Run unit tests
         run: |
@@ -69,7 +60,7 @@ jobs:
 
       - name: Run end-to-end tests
         run: |
-          python -m pytest tests/e2e/
+          python -m pytest tests/e2e/ --no-cov
 
   security:
     name: Docker Security Scan

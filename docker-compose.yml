@@ -13,7 +13,6 @@ version: '3.8'  # Specify the version of Docker Compose syntax to use.
 
 # Services Definition
 services:
-  # Service: web
   web:
     build: .
     container_name: fastapi_calculator
@@ -24,6 +23,8 @@ services:
     environment:
       - PYTHONDONTWRITEBYTECODE=1
       - PYTHONUNBUFFERED=1
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/fastapi_db
     command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 
   db:
@@ -53,5 +54,3 @@ services:
 
 volumes:
   postgres_data:
-
-    

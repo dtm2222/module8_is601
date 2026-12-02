@@ -116,6 +116,9 @@
     -->
     
     <h1>Hello World</h1>
+
+    <p id="welcome-message"></p>
+<button id="logout-button" onclick="logout()" hidden>Logout</button>
     <!--
         <h1> Tag: Heading
         
@@ -218,7 +221,84 @@
             In this example, JavaScript is used to handle calculator operations by sending requests to the server
             and updating the page based on the server's response.
         */
-        
+        async function loadUser() {
+    const token = localStorage.getItem("access_token");
+
+    if (!token) {
+        return;
+    }
+
+    try {
+        const response = await fetch("/me", {
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        });
+
+        if (response.ok) {
+            const user = await response.json();
+
+            document.getElementById("welcome-message").textContent =
+                "Welcome, " + user.username + "!";
+
+            document.getElementById("logout-button").hidden = false;
+
+        } else if (response.status === 401) {
+            localStorage.removeItem("access_token");
+            window.location.href = "/login";
+        }
+    } catch (error) {
+        console.error("Authentication error:", error);
+    }
+}
+
+function logout() {
+    localStorage.removeItem("access_token");
+    window.location.href = "/login";
+}
+
+loadUser();
+
+async function loadUser() {
+    const token = localStorage.getItem("access_token");
+
+    if (!token) {
+        return;
+    }
+
+    try {
+        const response = await fetch("/me", {
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        });
+
+        if (response.ok) {
+            const user = await response.json();
+
+            document.getElementById("welcome-message").textContent =
+                "Welcome, " + user.username + "!";
+
+            document.getElementById("logout-button").hidden = false;
+
+        } else if (response.status === 401) {
+            localStorage.removeItem("access_token");
+            window.location.href = "/login";
+        }
+    } catch (error) {
+        console.error("Authentication error:", error);
+    }
+}
+
+function logout() {
+    localStorage.removeItem("access_token");
+    window.location.href = "/login";
+}
+
+loadUser();
+
+
+
         async function calculate(operation) {
             /*
                 Function: calculate

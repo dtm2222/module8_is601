@@ -1,4 +1,9 @@
 # main.py
+import jwt
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from app.security import decode_access_token
+from app.schemas import UserEmailLogin, Token
+from app.security import create_access_token
 from app.models import Calculation
 from app.schemas import CalculationCreate, CalculationRead
 from app.calculation_factory import CalculationFactory
@@ -32,6 +37,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = FastAPI()
+bearer_scheme = HTTPBearer(auto_error=False)
 
 # Setup templates directory
 templates = Jinja2Templates(directory="templates")
@@ -81,6 +87,13 @@ async def read_root(request: Request):
     """
     return templates.TemplateResponse(request, "index.html")
 
+
+@app.get("/register")
+async def register_page(request: Request):
+    return templates.TemplateResponse(request, "register.html")
+@app.get("/login")
+async def login_page(request: Request):
+    return templates.TemplateResponse(request, "login.html")
 @app.post("/add", response_model=OperationResponse, responses={400: {"model": ErrorResponse}})
 async def add_route(operation: OperationRequest):
     """
@@ -135,7 +148,7 @@ async def divide_route(operation: OperationRequest):
         logger.error(f"Divide Operation Internal Error: {str(e)}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
-
+@app.post("/register", response_model=UserRead, status_code=201)
 @app.post("/users/register", response_model=UserRead, status_code=201)
 def register_user(user: UserCreate, db: Session = Depends(get_db)):
     try:
@@ -148,8 +161,59 @@ def register_user(user: UserCreate, db: Session = Depends(get_db)):
             detail="Username or email already registered"
         )
 
+# JWT Login
+@app.post("/login", response_model=Token)
+def jwt_login(user: UserEmailLogin, db: Session = Depends(get_db)):
+    existing_user = db.query(User).filter(
+        User.email == user.email
+    ).first()
 
+    if not existing_user or not verify_password(
+        user.password, existing_user.password_hash
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password"
+        )
 
+    access_token = create_access_token(
+        {"sub": str(existing_user.id)}
+    )
+
+    return {
+        "access_token": access_token,
+        "token_type": "bearer"
+    }
+
+@app.get("/me", response_model=UserRead)
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    db: Session = Depends(get_db)
+):
+    if credentials is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required"
+        )
+
+    try:
+        payload = decode_access_token(credentials.credentials)
+        user_id = int(payload["sub"])
+    except (jwt.InvalidTokenError, ValueError, KeyError, TypeError):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    user = db.query(User).filter(User.id == user_id).first()
+
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="User not found"
+        )
+
+    return user
 
 # User Login
 @app.post("/users/login")
