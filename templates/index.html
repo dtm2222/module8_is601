@@ -1,398 +1,389 @@
 <!DOCTYPE html>
-<!--
-    Document Type Declaration (DOCTYPE)
-    
-    The <!DOCTYPE html> declaration defines the document type and version of HTML.
-    It ensures that the browser interprets the document as an HTML5 document.
-    This declaration is mandatory and should be the very first line in your HTML document.
--->
-
 <html lang="en">
-<!--
-    <html> Tag
-    
-    The <html> element is the root element of an HTML page. It encapsulates all other elements
-    within the document. The lang="en" attribute specifies that the language of the document is English,
-    which aids in accessibility and SEO (Search Engine Optimization).
--->
 <head>
-    <!--
-        <head> Section
-        
-        The <head> element contains meta-information about the HTML document, such as its title,
-        character set, linked resources like CSS and JavaScript files, and other metadata.
-        This information is not displayed directly on the web page.
-    -->
-    
     <meta charset="UTF-8">
-    <!--
-        <meta> Tag: Character Set
-        
-        The <meta charset="UTF-8"> tag specifies the character encoding for the HTML document.
-        UTF-8 is a widely used encoding that supports virtually all characters from all languages,
-        ensuring that text is rendered correctly.
-    -->
-    
-    <title>Hello World & Calculator Demo</title>
-    <!--
-        <title> Tag
-        
-        The <title> element defines the title of the HTML document, which appears in the browser's
-        title bar or tab. It is also used by search engines to understand the content of the page.
-    -->
-    
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Calculator Dashboard</title>
+
     <style>
-        /*
-            <style> Section: CSS Styles
-            
-            The <style> element allows you to embed CSS (Cascading Style Sheets) directly within
-            the HTML document. CSS is used to style and layout web pages, controlling aspects
-            like colors, fonts, spacing, and positioning.
-        */
-        
         body {
-            /* 
-                Styles for the <body> Element
-                
-                - font-family: Sets the font for the entire page to Arial, sans-serif.
-                - text-align: Centers the text horizontally.
-                - margin-top: Adds a 50-pixel margin at the top of the page for spacing.
-            */
             font-family: Arial, sans-serif;
-            text-align: center;
-            margin-top: 50px;
+            background: #f4f6f9;
+            margin: 30px;
         }
-        
-        .calculator {
-            /* 
-                Styles for Elements with the "calculator" Class
-                
-                - margin-top: Adds a 30-pixel margin above the calculator section to separate it
-                  from other content.
-            */
-            margin-top: 30px;
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
         }
-        
-        input {
-            /* 
-                Styles for <input> Elements
-                
-                - margin: Adds a 5-pixel margin around input fields for spacing.
-                - padding: Adds a 5-pixel padding inside input fields for better readability.
-            */
+
+        input, select, button {
+            padding: 10px;
             margin: 5px;
-            padding: 5px;
         }
-        
+
         button {
-            /* 
-                Styles for <button> Elements
-                
-                - padding: Adds 5 pixels of vertical padding and 10 pixels of horizontal padding
-                  inside buttons to make them larger and more clickable.
-            */
-            padding: 5px 10px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background: #2563eb;
+            color: white;
         }
-        
-        .result {
-            /* 
-                Styles for Elements with the "result" Class
-                
-                - margin-top: Adds a 10-pixel margin above the result display area.
-                - font-weight: Makes the text bold to emphasize the result.
-            */
-            margin-top: 10px;
+
+        .delete {
+            background: #dc2626;
+        }
+
+        .edit {
+            background: #d97706;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: center;
+        }
+
+        th {
+            background: #f1f5f9;
+        }
+
+        #result {
             font-weight: bold;
+            margin: 15px 0;
+        }
+
+        #message {
+            color: #b91c1c;
         }
     </style>
 </head>
+
 <body>
-    <!--
-        <body> Section
-        
-        The <body> element contains all the contents of an HTML document, such as text, images,
-        links, buttons, and other media. Everything within the <body> tag is rendered on the
-        web page and visible to users.
-    -->
-    
-    <h1>Hello World</h1>
+<div class="container">
 
+    <h1>Calculator Dashboard</h1>
     <p id="welcome-message"></p>
-<button id="logout-button" onclick="logout()" hidden>Logout</button>
-    <!--
-        <h1> Tag: Heading
-        
-        The <h1> element represents the most important heading on the page. It is typically used
-        for the main title or headline. Search engines give significant weight to <h1> tags for SEO.
-    -->
-    
-    <div class="calculator">
-        <!--
-            <div> Element with "calculator" Class
-            
-            The <div> element is a generic container used to group other elements. The class="calculator"
-            attribute assigns the "calculator" class to this <div>, allowing it to be styled using CSS.
-            This section contains the calculator interface, including input fields and buttons.
-        -->
-        
-        <h2>Calculator</h2>
-        <!--
-            <h2> Tag: Subheading
-            
-            The <h2> element represents a secondary heading, subordinate to <h1>. It introduces the
-            calculator section of the page.
-        -->
-        
-        <input type="number" id="a" placeholder="First number">
-        <!--
-            <input> Element: First Number Input
-            
-            - type="number": Specifies that the input should accept numeric values.
-            - id="a": Assigns a unique identifier "a" to this input, allowing it to be accessed via JavaScript.
-            - placeholder="First number": Displays the text "First number" inside the input field as a hint to the user.
-        -->
-        
-        <input type="number" id="b" placeholder="Second number"><br>
-        <!--
-            <input> Element: Second Number Input
-            
-            - type="number": Specifies that the input should accept numeric values.
-            - id="b": Assigns a unique identifier "b" to this input, allowing it to be accessed via JavaScript.
-            - placeholder="Second number": Displays the text "Second number" inside the input field as a hint to the user.
-            
-            <br> Tag: Line Break
-            
-            Inserts a line break after the second input field, moving subsequent elements to the next line.
-        -->
-        
-        <button onclick="calculate('add')">Add</button>
-        <!--
-            <button> Element: Add Button
-            
-            - onclick="calculate('add')": Sets up an event handler that calls the JavaScript function "calculate"
-              with the argument 'add' when the button is clicked.
-            - "Add": The text displayed on the button.
-        -->
-        
-        <button onclick="calculate('subtract')">Subtract</button>
-        <!--
-            <button> Element: Subtract Button
-            
-            - onclick="calculate('subtract')": Sets up an event handler that calls the JavaScript function "calculate"
-              with the argument 'subtract' when the button is clicked.
-            - "Subtract": The text displayed on the button.
-        -->
-        
-        <button onclick="calculate('multiply')">Multiply</button>
-        <!--
-            <button> Element: Multiply Button
-            
-            - onclick="calculate('multiply')": Sets up an event handler that calls the JavaScript function "calculate"
-              with the argument 'multiply' when the button is clicked.
-            - "Multiply": The text displayed on the button.
-        -->
-        
-        <button onclick="calculate('divide')">Divide</button>
-        <!--
-            <button> Element: Divide Button
-            
-            - onclick="calculate('divide')": Sets up an event handler that calls the JavaScript function "calculate"
-              with the argument 'divide' when the button is clicked.
-            - "Divide": The text displayed on the button.
-        -->
-        
-        <div class="result" id="result"></div>
-        <!--
-            <div> Element: Result Display
-            
-            - class="result": Assigns the "result" class to this <div>, allowing it to be styled using CSS.
-            - id="result": Assigns a unique identifier "result" to this <div>, enabling it to be accessed and manipulated via JavaScript.
-            
-            This <div> is used to display the result of the arithmetic operation or any error messages.
-        -->
-    </div>
-    
-    <script>
-        /*
-            <script> Section: JavaScript
-            
-            The <script> element allows you to embed JavaScript code directly within the HTML document.
-            JavaScript is a programming language that enables interactive and dynamic content on web pages.
-            In this example, JavaScript is used to handle calculator operations by sending requests to the server
-            and updating the page based on the server's response.
-        */
-        async function loadUser() {
+
+    <button id="logout-button" onclick="logout()">Logout</button>
+
+    <hr>
+
+    <h2 id="form-title">Create Calculation</h2>
+
+    <form id="calculation-form">
+
+        <input type="number" id="a"
+               placeholder="First number"
+               step="any" required>
+
+        <input type="number" id="b"
+               placeholder="Second number"
+               step="any" required>
+
+        <select id="type">
+            <option value="Add">Add</option>
+            <option value="Sub">Subtract</option>
+            <option value="Multiply">Multiply</option>
+            <option value="Divide">Divide</option>
+        </select>
+
+        <button type="submit" id="save-button">
+            Calculate & Save
+        </button>
+
+        <button type="button" id="cancel-button"
+                onclick="resetForm()" hidden>
+            Cancel
+        </button>
+
+    </form>
+
+    <p id="result"></p>
+    <p id="message" role="alert"></p>
+
+    <hr>
+
+    <h2>Calculation History</h2>
+
+    <button onclick="loadCalculations()">Refresh History</button>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>First Number</th>
+                <th>Second Number</th>
+                <th>Operation</th>
+                <th>Result</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody id="calculation-history"></tbody>
+    </table>
+
+</div>
+
+<script>
     const token = localStorage.getItem("access_token");
+    let editingId = null;
 
+    // Redirect unauthenticated users
     if (!token) {
-        return;
+        window.location.href = "/login";
     }
 
-    try {
-        const response = await fetch("/me", {
+    // Send authenticated API requests
+    async function apiRequest(url, method = "GET", body = null) {
+        const options = {
+            method: method,
             headers: {
-                "Authorization": "Bearer " + token
+                "Authorization": "Bearer " + token,
+                "Content-Type": "application/json"
             }
-        });
+        };
 
-        if (response.ok) {
-            const user = await response.json();
-
-            document.getElementById("welcome-message").textContent =
-                "Welcome, " + user.username + "!";
-
-            document.getElementById("logout-button").hidden = false;
-
-        } else if (response.status === 401) {
-            localStorage.removeItem("access_token");
-            window.location.href = "/login";
+        if (body !== null) {
+            options.body = JSON.stringify(body);
         }
-    } catch (error) {
-        console.error("Authentication error:", error);
-    }
-}
 
-function logout() {
-    localStorage.removeItem("access_token");
-    window.location.href = "/login";
-}
+        const response = await fetch(url, options);
 
-loadUser();
+        if (response.status === 401) {
+            logout();
+            throw new Error("Authentication required");
+        }
 
-async function loadUser() {
-    const token = localStorage.getItem("access_token");
+        if (response.status === 204) {
+            return null;
+        }
 
-    if (!token) {
-        return;
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                typeof data.error === "string"
+                    ? data.error
+                    : "Request failed"
+            );
+        }
+
+        return data;
     }
 
-    try {
-        const response = await fetch("/me", {
-            headers: {
-                "Authorization": "Bearer " + token
-            }
-        });
-
-        if (response.ok) {
-            const user = await response.json();
-
-            document.getElementById("welcome-message").textContent =
-                "Welcome, " + user.username + "!";
-
-            document.getElementById("logout-button").hidden = false;
-
-        } else if (response.status === 401) {
-            localStorage.removeItem("access_token");
-            window.location.href = "/login";
-        }
-    } catch (error) {
-        console.error("Authentication error:", error);
+    function showError(error) {
+        document.getElementById("message").textContent =
+            error.message;
     }
-}
 
-function logout() {
-    localStorage.removeItem("access_token");
-    window.location.href = "/login";
-}
+    // Load the logged-in user
+    async function loadUser() {
+        const user = await apiRequest("/me");
 
-loadUser();
+        document.getElementById("welcome-message").textContent =
+            "Welcome, " + user.username + "!";
+    }
 
+    function logout() {
+        localStorage.removeItem("access_token");
+        window.location.href = "/login";
+    }
 
+    // BROWSE: Retrieve calculation history
+    async function loadCalculations() {
+        try {
+            const calculations = await apiRequest("/calculations");
 
-        async function calculate(operation) {
-            /*
-                Function: calculate
-                
-                The 'calculate' function performs an arithmetic operation by sending a POST request
-                to the corresponding API endpoint. It retrieves the input values, sends them to the server,
-                and updates the result display based on the server's response.
-                
-                Parameters:
-                - operation (string): The arithmetic operation to perform ('add', 'subtract', 'multiply', 'divide').
-                
-                Steps:
-                1. Retrieve the values from the input fields with IDs 'a' and 'b'.
-                2. Parse the retrieved values to floating-point numbers.
-                3. Send a POST request to the server at the endpoint corresponding to the operation.
-                4. Await the server's response and parse it as JSON.
-                5. Log the response status and data to the console for debugging purposes.
-                6. If the response is successful (status code 200), display the result.
-                7. If the response indicates an error, display the error message.
-                8. Handle any network or unexpected errors by displaying an error message.
-            */
-            
-            // Retrieve the value of the first input field (ID: 'a') and parse it as a float
-            const a = parseFloat(document.getElementById('a').value);
-            
-            // Retrieve the value of the second input field (ID: 'b') and parse it as a float
-            const b = parseFloat(document.getElementById('b').value);
-            
-            // Get the <div> element where the result or error message will be displayed
-            const resultElement = document.getElementById('result');
-    
-            try {
-                /*
-                    Sending the POST Request
-                    
-                    - fetch('/' + operation, {...}): Sends a POST request to the server at the path corresponding
-                      to the operation (e.g., '/add', '/subtract').
-                      
-                    - method: 'POST': Specifies the HTTP method as POST, indicating that data is being sent to the server.
-                    
-                    - headers: { 'Content-Type': 'application/json' }: Sets the 'Content-Type' header to 'application/json',
-                      informing the server that the request body contains JSON data.
-                      
-                    - body: JSON.stringify({ a: a, b: b }): Converts the JavaScript object { a: a, b: b } into a JSON string
-                      to be sent in the request body.
-                */
-                const response = await fetch('/' + operation, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ a: a, b: b })
-                });
-                
-                // Await and parse the response as JSON
-                const data = await response.json();
-                
-                // Log the response status and data to the browser's console for debugging
-                console.log('Response Status:', response.status);
-                console.log('Response Data:', data);
-                
-                if (response.ok) {
-                    /*
-                        Successful Response Handling
-                    
-                        - response.ok: A boolean indicating whether the HTTP status code is in the range 200-299,
-                          which means the request was successful.
-                          
-                        - resultElement.innerText: Updates the text inside the result <div> to display the result.
-                    */
-                    resultElement.innerText = 'Calculation Result: ' + data.result;
-                } else {
-                    /*
-                        Error Response Handling
-                    
-                        - If the response is not successful, it is expected to contain an 'error' field with
-                          a descriptive message.
-                          
-                        - resultElement.innerText: Updates the text inside the result <div> to display the error message.
-                    */
-                    resultElement.innerText = 'Error: ' + data.error;
-                }
-            } catch (error) {
-                /*
-                    Catch Block: Handling Network or Unexpected Errors
-                
-                    - Any errors that occur during the fetch operation (e.g., network issues) are caught here.
-                    
-                    - console.error: Logs the error to the browser's console for debugging.
-                    
-                    - resultElement.innerText: Updates the text inside the result <div> to display the error message.
-                */
-                console.error('Fetch error:', error);
-                resultElement.innerText = 'Error: ' + error.message;
-            }
+            const history = document.getElementById(
+                "calculation-history"
+            );
+
+            history.innerHTML = "";
+
+            calculations.forEach(calculation => {
+                const row = document.createElement("tr");
+
+                row.innerHTML = `
+                    <td>${calculation.id}</td>
+                    <td>${calculation.a}</td>
+                    <td>${calculation.b}</td>
+                    <td>${calculation.type}</td>
+                    <td>${calculation.result}</td>
+                    <td>
+                        <button onclick="viewCalculation(${calculation.id})">
+                            View
+                        </button>
+
+                        <button class="edit"
+                            onclick="editCalculation(${calculation.id})">
+                            Edit
+                        </button>
+
+                        <button class="delete"
+                            onclick="deleteCalculation(${calculation.id})">
+                            Delete
+                        </button>
+                    </td>
+                `;
+
+                history.appendChild(row);
+            });
+
+        } catch (error) {
+            showError(error);
         }
-    </script>
+    }
+
+    // READ: View a specific calculation
+    async function viewCalculation(id) {
+        try {
+            const calculation = await apiRequest(
+                "/calculations/" + id
+            );
+
+            document.getElementById("result").textContent =
+                `Calculation ${calculation.id}: ` +
+                `${calculation.a} ${calculation.type} ` +
+                `${calculation.b} = ${calculation.result}`;
+
+        } catch (error) {
+            showError(error);
+        }
+    }
+
+    // Load an existing calculation into the edit form
+    async function editCalculation(id) {
+        try {
+            const calculation = await apiRequest(
+                "/calculations/" + id
+            );
+
+            editingId = id;
+
+            document.getElementById("a").value = calculation.a;
+            document.getElementById("b").value = calculation.b;
+            document.getElementById("type").value = calculation.type;
+
+            document.getElementById("form-title").textContent =
+                "Edit Calculation " + id;
+
+            document.getElementById("save-button").textContent =
+                "Update Calculation";
+
+            document.getElementById("cancel-button").hidden = false;
+
+        } catch (error) {
+            showError(error);
+        }
+    }
+
+    // ADD and EDIT: Submit calculation form
+    document.getElementById("calculation-form")
+        .addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        document.getElementById("message").textContent = "";
+
+        const a = parseFloat(document.getElementById("a").value);
+        const b = parseFloat(document.getElementById("b").value);
+        const type = document.getElementById("type").value;
+
+        // Client-side validation
+        if (!Number.isFinite(a) || !Number.isFinite(b)) {
+            showError(new Error("Please enter valid numbers."));
+            return;
+        }
+
+        if (type === "Divide" && b === 0) {
+            showError(new Error("Cannot divide by zero."));
+            return;
+        }
+
+        try {
+            const url = editingId === null
+                ? "/calculations"
+                : "/calculations/" + editingId;
+
+            const method = editingId === null ? "POST" : "PUT";
+
+            const calculation = await apiRequest(
+                url, method, { a, b, type }
+            );
+
+            document.getElementById("result").textContent =
+                "Calculation Result: " + calculation.result;
+
+            resetForm();
+            await loadCalculations();
+
+        } catch (error) {
+            showError(error);
+        }
+    });
+
+    // DELETE: Remove a calculation
+    async function deleteCalculation(id) {
+        if (!confirm("Delete this calculation?")) {
+            return;
+        }
+
+        try {
+            await apiRequest("/calculations/" + id, "DELETE");
+
+            document.getElementById("result").textContent =
+                "Calculation deleted successfully!";
+
+            if (editingId === id) {
+                resetForm();
+            }
+
+            await loadCalculations();
+
+        } catch (error) {
+            showError(error);
+        }
+    }
+
+    // Reset the calculation form
+    function resetForm() {
+        editingId = null;
+
+        document.getElementById("calculation-form").reset();
+
+        document.getElementById("form-title").textContent =
+            "Create Calculation";
+
+        document.getElementById("save-button").textContent =
+            "Calculate & Save";
+
+        document.getElementById("cancel-button").hidden = true;
+    }
+
+    // Initialize dashboard
+    async function initialize() {
+        if (!token) return;
+
+        try {
+            await loadUser();
+            await loadCalculations();
+        } catch (error) {
+            showError(error);
+        }
+    }
+
+    initialize();
+</script>
+
 </body>
 </html>

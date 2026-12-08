@@ -5,7 +5,7 @@ from app.security import decode_access_token
 from app.schemas import UserEmailLogin, Token
 from app.security import create_access_token
 from app.models import Calculation
-from app.schemas import CalculationCreate, CalculationRead
+from app.schemas import CalculationCreate, CalculationRead, CalculationUpdate
 from app.calculation_factory import CalculationFactory
 
 
@@ -21,6 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from app.database import get_db
 from app.schemas import UserCreate, UserRead
 from app.crud import create_user
+from app import crud
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -31,6 +32,7 @@ from app.operations import add, subtract, multiply, divide  # Ensure correct imp
 import uvicorn
 import logging
 from fastapi import FastAPI, HTTPException, Request
+
 
 # Setup logging
 logging.basicConfig(level=logging.INFO)
@@ -237,52 +239,44 @@ def login_user(user: UserLogin, db: Session = Depends(get_db)):
 
 
 # Create and save a calculation
+# Create and save a calculation
 @app.post("/calculations", response_model=CalculationRead, status_code=201)
 def create_calculation(
     calculation: CalculationCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
-    result = CalculationFactory.calculate(
-        calculation.a,
-        calculation.b,
-        calculation.type
+    return crud.create_calculation(
+        db,
+        calculation,
+        current_user.id
     )
-
-    new_calculation = Calculation(
-        a=calculation.a,
-        b=calculation.b,
-        type=calculation.type.value,
-        result=result
-    )
-
-    db.add(new_calculation)
-    db.commit()
-    db.refresh(new_calculation)
-
-    return new_calculation
-
 
 # Browse all saved calculations
 @app.get("/calculations", response_model=list[CalculationRead])
-def get_calculations(db: Session = Depends(get_db)):
-    calculations = db.query(Calculation).all()
-    return calculations
+def get_calculations(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return crud.get_calculations(db, current_user.id)
 
 
 
 
 
 # Read a specific calculation
+# Read a specific calculation
 @app.get("/calculations/{calculation_id}", response_model=CalculationRead)
 def get_calculation(
     calculation_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
-    calculation = db.query(Calculation).filter(
-        Calculation.id == calculation_id
-    ).first()
+    calculation = crud.get_calculation(
+        db, calculation_id, current_user.id
+    )
 
-    if not calculation:
+    if calculation is None:
         raise HTTPException(
             status_code=404,
             detail="Calculation not found"
@@ -291,54 +285,42 @@ def get_calculation(
     return calculation
 
 # Edit an existing calculation
+# Edit an existing calculation
 @app.put("/calculations/{calculation_id}", response_model=CalculationRead)
 def update_calculation(
     calculation_id: int,
-    calculation: CalculationCreate,
-    db: Session = Depends(get_db)
+    calculation: CalculationUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
-    existing_calculation = db.query(Calculation).filter(
-        Calculation.id == calculation_id
-    ).first()
+    updated = crud.update_calculation(
+        db, calculation_id, calculation, current_user.id
+    )
 
-    if not existing_calculation:
+    if updated is None:
         raise HTTPException(
             status_code=404,
             detail="Calculation not found"
         )
 
-    existing_calculation.a = calculation.a
-    existing_calculation.b = calculation.b
-    existing_calculation.type = calculation.type.value
-    existing_calculation.result = CalculationFactory.calculate(
-        calculation.a,
-        calculation.b,
-        calculation.type
-    )
-
-    db.commit()
-    db.refresh(existing_calculation)
-
-    return existing_calculation
+    return updated
 
 # Delete an existing calculation
 @app.delete("/calculations/{calculation_id}", status_code=204)
 def delete_calculation(
     calculation_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
-    calculation = db.query(Calculation).filter(
-        Calculation.id == calculation_id
-    ).first()
+    deleted = crud.delete_calculation(
+        db, calculation_id, current_user.id
+    )
 
-    if not calculation:
+    if not deleted:
         raise HTTPException(
             status_code=404,
             detail="Calculation not found"
         )
-
-    db.delete(calculation)
-    db.commit()
 
 
 if __name__ == "__main__":

@@ -58,11 +58,16 @@ class CalculationCreate(BaseModel):
         return self
 
 
+class CalculationUpdate(CalculationCreate):
+    pass
+
+
 class CalculationRead(BaseModel):
     id: int
     a: float
     b: float
     type: CalculationType
     result: float
+    user_id: int
 
     model_config = ConfigDict(from_attributes=True)

@@ -1,16 +1,17 @@
-from fastapi.testclient import TestClient
-from main import app
-from app.database import Base, get_db
 import os
-
 import pytest
+
+from uuid import uuid4
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
+from main import app
 from app.database import Base, get_db
-from app.models import Calculation
-from app.schemas import CalculationCreate, CalculationType, CalculationRead
+from app.models import Calculation, User
+from app.security import hash_password
+from app.schemas import CalculationCreate, CalculationRead
 from app.calculation_factory import CalculationFactory
 
 
@@ -34,6 +35,29 @@ def db():
         session.rollback()
         session.close()
 
+
+@pytest.fixture
+def test_user(db):
+    unique_id = uuid4().hex[:8]
+
+    user = User(
+        username=f"testuser_{unique_id}",
+        email=f"test_{unique_id}@example.com",
+        password_hash=hash_password("TestPassword123!")
+    )
+
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    try:
+        yield user
+    finally:
+        db.rollback()
+        db.delete(user)
+        db.commit()
+
+
 @pytest.fixture
 def client(db):
     def override_get_db():
@@ -48,7 +72,25 @@ def client(db):
         app.dependency_overrides.pop(get_db, None)
 
 
-def test_save_calculation(db):
+@pytest.fixture
+def auth_client(client, test_user):
+    response = client.post("/login", json={
+        "email": test_user.email,
+        "password": "TestPassword123!"
+    })
+
+    assert response.status_code == 200
+
+    token = response.json()["access_token"]
+
+    client.headers.update({
+        "Authorization": f"Bearer {token}"
+    })
+
+    return client
+
+
+def test_save_calculation(db, test_user):
     data = CalculationCreate(a=10, b=5, type="Add")
 
     result = CalculationFactory.calculate(
@@ -59,7 +101,8 @@ def test_save_calculation(db):
         a=data.a,
         b=data.b,
         type=data.type.value,
-        result=result
+        result=result,
+        user_id=test_user.id
     )
 
     db.add(calculation)
@@ -80,6 +123,7 @@ def test_save_calculation(db):
         assert saved.b == 5
         assert saved.type == "Add"
         assert saved.result == 15
+        assert saved.user_id == test_user.id
 
         output = CalculationRead.model_validate(saved)
         assert output.id == calculation.id
@@ -107,7 +151,7 @@ def test_division_by_zero():
         )
 
 
-def test_save_division(db):
+def test_save_division(db, test_user):
     data = CalculationCreate(a=20, b=4, type="Divide")
 
     result = CalculationFactory.calculate(
@@ -118,7 +162,8 @@ def test_save_division(db):
         a=data.a,
         b=data.b,
         type=data.type.value,
-        result=result
+        result=result,
+        user_id=test_user.id
     )
 
     db.add(calculation)
@@ -134,14 +179,15 @@ def test_save_division(db):
         assert saved is not None
         assert saved.type == "Divide"
         assert saved.result == 5
+        assert saved.user_id == test_user.id
     finally:
         db.delete(calculation)
         db.commit()
 
 
-def test_calculation_bread(client, db):
+def test_calculation_bread(auth_client, db, test_user):
     # Add
-    response = client.post("/calculations", json={
+    response = auth_client.post("/calculations", json={
         "a": 10,
         "b": 5,
         "type": "Add"
@@ -152,9 +198,10 @@ def test_calculation_bread(client, db):
 
     try:
         assert response.json()["result"] == 15
+        assert response.json()["user_id"] == test_user.id
 
         # Browse
-        response = client.get("/calculations")
+        response = auth_client.get("/calculations")
         assert response.status_code == 200
         assert any(
             item["id"] == calculation_id
@@ -162,14 +209,14 @@ def test_calculation_bread(client, db):
         )
 
         # Read
-        response = client.get(
+        response = auth_client.get(
             f"/calculations/{calculation_id}"
         )
         assert response.status_code == 200
         assert response.json()["result"] == 15
 
         # Edit
-        response = client.put(
+        response = auth_client.put(
             f"/calculations/{calculation_id}",
             json={
                 "a": 20,
@@ -188,13 +235,13 @@ def test_calculation_bread(client, db):
         assert saved.type == "Multiply"
 
         # Delete
-        response = client.delete(
+        response = auth_client.delete(
             f"/calculations/{calculation_id}"
         )
         assert response.status_code == 204
 
         # Verify deletion
-        response = client.get(
+        response = auth_client.get(
             f"/calculations/{calculation_id}"
         )
         assert response.status_code == 404
@@ -202,12 +249,14 @@ def test_calculation_bread(client, db):
     finally:
         db.rollback()
         remaining = db.get(Calculation, calculation_id)
+
         if remaining is not None:
             db.delete(remaining)
             db.commit()
 
-def test_api_invalid_calculation_type(client):
-    response = client.post("/calculations", json={
+
+def test_api_invalid_calculation_type(auth_client):
+    response = auth_client.post("/calculations", json={
         "a": 10,
         "b": 5,
         "type": "Invalid"
@@ -217,8 +266,8 @@ def test_api_invalid_calculation_type(client):
     assert "error" in response.json()
 
 
-def test_api_division_by_zero(client):
-    response = client.post("/calculations", json={
+def test_api_division_by_zero(auth_client):
+    response = auth_client.post("/calculations", json={
         "a": 10,
         "b": 0,
         "type": "Divide"
@@ -228,8 +277,84 @@ def test_api_division_by_zero(client):
     assert "error" in response.json()
 
 
-def test_api_calculation_not_found(client):
-    response = client.get("/calculations/-1")
+def test_api_calculation_not_found(auth_client):
+    response = auth_client.get("/calculations/-1")
 
     assert response.status_code == 404
     assert response.json()["error"] == "Calculation not found"
+
+
+def test_unauthorized_access(client):
+    payload = {"a": 10, "b": 5, "type": "Add"}
+
+    assert client.get("/calculations").status_code == 401
+    assert client.get("/calculations/1").status_code == 401
+    assert client.post("/calculations", json=payload).status_code == 401
+    assert client.put("/calculations/1", json=payload).status_code == 401
+    assert client.delete("/calculations/1").status_code == 401
+
+
+def test_calculation_ownership(auth_client, db):
+    unique_id = uuid4().hex[:8]
+
+    other_user = User(
+        username=f"other_{unique_id}",
+        email=f"other_{unique_id}@example.com",
+        password_hash=hash_password("TestPassword123!")
+    )
+
+    db.add(other_user)
+    db.commit()
+    db.refresh(other_user)
+
+    try:
+        calculation = Calculation(
+            a=10,
+            b=5,
+            type="Add",
+            result=15,
+            user_id=other_user.id
+        )
+
+        db.add(calculation)
+        db.commit()
+        db.refresh(calculation)
+
+        calculation_id = calculation.id
+
+        # Another user's calculation must not appear
+        response = auth_client.get("/calculations")
+        assert response.status_code == 200
+        assert all(
+            item["id"] != calculation_id
+            for item in response.json()
+        )
+
+        # Cannot read another user's calculation
+        response = auth_client.get(
+            f"/calculations/{calculation_id}"
+        )
+        assert response.status_code == 404
+
+        # Cannot edit another user's calculation
+        response = auth_client.put(
+            f"/calculations/{calculation_id}",
+            json={"a": 20, "b": 5, "type": "Multiply"}
+        )
+        assert response.status_code == 404
+
+        # Cannot delete another user's calculation
+        response = auth_client.delete(
+            f"/calculations/{calculation_id}"
+        )
+        assert response.status_code == 404
+
+        db.expire_all()
+        saved = db.get(Calculation, calculation_id)
+        assert saved is not None
+        assert saved.result == 15
+
+    finally:
+        db.rollback()
+        db.delete(other_user)
+        db.commit()

@@ -1,14 +1,13 @@
-from uuid import uuid4
+﻿from uuid import uuid4
 from playwright.sync_api import expect
 
-BASE_URL = "http://127.0.0.1:8000"
 
 
 # Test 1: Successful registration
 def test_successful_registration(fastapi_server, page):
     unique_id = uuid4().hex[:8]
 
-    page.goto(f"{BASE_URL}/register")
+    page.goto(f"{fastapi_server}/register")
 
     page.fill("#username", f"test_{unique_id}")
     page.fill("#email", f"test_{unique_id}@example.com")
@@ -29,7 +28,7 @@ def test_successful_login(fastapi_server, page):
     password = "TestPassword123"
 
     response = page.request.post(
-        f"{BASE_URL}/register",
+        f"{fastapi_server}/register",
         data={
             "username": f"login_{unique_id}",
             "email": email,
@@ -38,7 +37,7 @@ def test_successful_login(fastapi_server, page):
     )
     assert response.status == 201
 
-    page.goto(f"{BASE_URL}/login")
+    page.goto(f"{fastapi_server}/login")
     page.fill("#email", email)
     page.fill("#password", password)
     page.get_by_role("button", name="Login").click()
@@ -54,7 +53,7 @@ def test_successful_login(fastapi_server, page):
 
 # Test 3: Short password validation
 def test_short_password(fastapi_server, page):
-    page.goto(f"{BASE_URL}/register")
+    page.goto(f"{fastapi_server}/register")
 
     page.fill("#username", "shortpassword")
     page.fill("#email", "shortpassword@example.com")
@@ -74,7 +73,7 @@ def test_invalid_login(fastapi_server, page):
     email = f"invalid_{unique_id}@example.com"
 
     response = page.request.post(
-        f"{BASE_URL}/register",
+        f"{fastapi_server}/register",
         data={
             "username": f"invalid_{unique_id}",
             "email": email,
@@ -83,7 +82,7 @@ def test_invalid_login(fastapi_server, page):
     )
     assert response.status == 201
 
-    page.goto(f"{BASE_URL}/login")
+    page.goto(f"{fastapi_server}/login")
 
     page.fill("#email", email)
     page.fill("#password", "WrongPassword123")

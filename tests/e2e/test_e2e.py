@@ -1,80 +1,155 @@
-# tests/e2e/test_e2e.py
+import pytest
+from uuid import uuid4
+from playwright.sync_api import expect
 
-import pytest  # Import the pytest framework for writing and running tests
 
-# The following decorators and functions define E2E tests for the FastAPI calculator application.
+@pytest.fixture
+def authenticated_page(page, fastapi_server):
+    """Register and log in a unique test user."""
+    unique_id = uuid4().hex[:8]
+    email = f"e2e_{unique_id}@example.com"
+    password = "TestPassword123!"
+
+    response = page.request.post(
+        f"{fastapi_server}/register",
+        data={
+            "username": f"e2e_{unique_id}",
+            "email": email,
+            "password": password
+        }
+    )
+
+    assert response.status in (200, 201)
+
+    page.goto(f"{fastapi_server}/login")
+    page.fill("#email", email)
+    page.fill("#password", password)
+    page.click("#login-form button[type='submit']")
+
+    expect(page.locator("#calculation-form")).to_be_visible(
+        timeout=10000
+    )
+
+    return page
+
 
 @pytest.mark.e2e
-def test_hello_world(page, fastapi_server):
-    """
-    Test that the homepage displays "Hello World".
+def test_authenticated_dashboard(authenticated_page):
+    """Verify that a logged-in user can access the dashboard."""
+    page = authenticated_page
 
-    This test verifies that when a user navigates to the homepage of the application,
-    the main header (`<h1>`) correctly displays the text "Hello World". This ensures
-    that the server is running and serving the correct template.
-    """
-    # Navigate the browser to the homepage URL of the FastAPI application.
-    page.goto('http://localhost:8000')
-    
-    # Use an assertion to check that the text within the first <h1> tag is exactly "Hello World".
-    # If the text does not match, the test will fail.
-    assert page.inner_text('h1') == 'Hello World'
+    expect(page.locator("#calculation-form")).to_be_visible()
+    expect(page.locator("#logout-button")).to_be_visible()
+
 
 @pytest.mark.e2e
-def test_calculator_add(page, fastapi_server):
-    """
-    Test the addition functionality of the calculator.
+def test_calculator_bread(authenticated_page):
+    """Test Add, Browse, Read, Edit and Delete."""
+    page = authenticated_page
 
-    This test simulates a user performing an addition operation using the calculator
-    on the frontend. It fills in two numbers, clicks the "Add" button, and verifies
-    that the result displayed is correct.
-    """
-    # Navigate the browser to the homepage URL of the FastAPI application.
-    page.goto('http://localhost:8000')
-    
-    # Fill in the first number input field (with id 'a') with the value '10'.
-    page.fill('#a', '10')
-    
-    # Fill in the second number input field (with id 'b') with the value '5'.
-    page.fill('#b', '5')
-    
-    # Click the button that has the exact text "Add". This triggers the addition operation.
-    page.click('button:text("Add")')
-    
-    # Use an assertion to check that the text within the result div (with id 'result') is exactly "Result: 15".
-    # This verifies that the addition operation was performed correctly and the result is displayed as expected.
-   # assert page.inner_text('#result') == 'Calculation Result: 15'
-    from playwright.sync_api import expect
+    # Add
+    page.fill("#a", "10")
+    page.fill("#b", "5")
+    page.select_option("#type", "Add")
+    page.click("#save-button")
 
     expect(page.locator("#result")).to_have_text(
-    "Calculation Result: 15",
-    timeout=10000
-)
+        "Calculation Result: 15"
+    )
 
-    
+    # Browse
+    row = page.locator("#calculation-history tr").filter(
+        has_text="Add"
+    )
+
+    expect(row).to_have_count(1)
+    expect(row).to_contain_text("15")
+
+    calculation_id = row.locator("td").first.inner_text()
+
+    # Read
+    row.get_by_role("button", name="View", exact=True).click()
+
+    expect(page.locator("#result")).to_contain_text(
+        f"Calculation {calculation_id}"
+    )
+
+    # Edit
+    row.get_by_role("button", name="Edit", exact=True).click()
+
+    expect(page.locator("#a")).to_have_value("10")
+
+    page.fill("#a", "20")
+    page.fill("#b", "5")
+    page.select_option("#type", "Multiply")
+    page.click("#save-button")
+
+    expect(page.locator("#result")).to_have_text(
+        "Calculation Result: 100"
+    )
+
+    updated_row = page.locator(
+        "#calculation-history tr"
+    ).filter(has_text="Multiply")
+
+    expect(updated_row).to_contain_text("100")
+
+    # Delete
+    page.once("dialog", lambda dialog: dialog.accept())
+
+    updated_row.get_by_role(
+        "button", name="Delete", exact=True
+    ).click()
+
+    expect(page.locator("#result")).to_have_text(
+        "Calculation deleted successfully!"
+    )
+
+    expect(updated_row).to_have_count(0)
+
+
 @pytest.mark.e2e
-def test_calculator_divide_by_zero(page, fastapi_server):
-    """
-    Test the divide by zero functionality of the calculator.
+def test_calculator_divide_by_zero(authenticated_page):
+    """Verify client-side validation."""
+    page = authenticated_page
 
-    This test simulates a user attempting to divide a number by zero using the calculator.
-    It fills in the numbers, clicks the "Divide" button, and verifies that the appropriate
-    error message is displayed. This ensures that the application correctly handles invalid
-    operations and provides meaningful feedback to the user.
-    """
-    # Navigate the browser to the homepage URL of the FastAPI application.
-    page.goto('http://localhost:8000')
-    
-    # Fill in the first number input field (with id 'a') with the value '10'.
-    page.fill('#a', '10')
-    
-    # Fill in the second number input field (with id 'b') with the value '0', attempting to divide by zero.
-    page.fill('#b', '0')
-    
-    # Click the button that has the exact text "Divide". This triggers the division operation.
-    page.click('button:text("Divide")')
-    
-    # Use an assertion to check that the text within the result div (with id 'result') is exactly
-    # "Error: Cannot divide by zero!". This verifies that the application handles division by zero
-    # gracefully and displays the correct error message to the user.
-    assert page.inner_text('#result') == 'Error: Cannot divide by zero!'
+    page.fill("#a", "10")
+    page.fill("#b", "0")
+    page.select_option("#type", "Divide")
+    page.click("#save-button")
+
+    expect(page.locator("#message")).to_contain_text(
+        "Cannot divide by zero."
+    )
+
+
+@pytest.mark.e2e
+def test_unauthorized_access(page, fastapi_server):
+    """Verify that unauthenticated users cannot access calculations."""
+    page.goto(fastapi_server)
+
+    expect(page).to_have_url(
+        f"{fastapi_server}/login"
+    )
+
+    response = page.request.get(
+        f"{fastapi_server}/calculations"
+    )
+
+    assert response.status == 401
+
+
+@pytest.mark.e2e
+def test_logout(authenticated_page, fastapi_server):
+    """Verify that logout removes the authentication token."""
+    page = authenticated_page
+
+    page.click("#logout-button")
+
+    expect(page).to_have_url(
+        f"{fastapi_server}/login"
+    )
+
+    assert page.evaluate(
+        "localStorage.getItem('access_token')"
+    ) is None
