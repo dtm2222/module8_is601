@@ -1,25 +1,24 @@
-# FastAPI Calculator — PostgreSQL, JWT Authentication & CI/CD
+# FastAPI Calculator - PostgreSQL, JWT Authentication & BREAD Operations
 
 ## Project Overview
 
-This project is a web-based calculator built using Python and FastAPI. Throughout the previous modules, I expanded the application by adding database functionality, user management, automated testing, Docker, and a CI/CD pipeline.
+This project is a web-based calculator built using Python and FastAPI. Throughout the previous modules, I expanded the application by adding database functionality, user management, JWT authentication, automated testing, Docker, and a CI/CD pipeline.
 
-In this module, I implemented JWT authentication and created registration and login pages that allow users to securely create accounts, log in, and access authenticated functionality.
+In this module, I implemented authenticated BREAD operations that allow users to browse, read, edit, add, and delete their own calculations. I also updated the front-end interface to allow users to manage their calculation history directly from the calculator dashboard.
 
 ## Features
 
-- Web-based calculator using FastAPI
 - Addition, subtraction, multiplication, and division
 - PostgreSQL database integration
 - SQLAlchemy models and database operations
 - Pydantic input validation
 - Argon2 password hashing
-- JWT authentication and token expiration
-- User registration and login pages
+- JWT authentication and authorization
+- User registration, login, and logout
+- User-specific calculation history
+- Authenticated BREAD operations
+- Interactive calculator dashboard
 - Client-side form validation
-- Protected API endpoint
-- Login and logout functionality
-- Calculation BREAD operations
 - Automated unit, integration, and Playwright testing
 - Docker containerization
 - GitHub Actions CI/CD pipeline
@@ -36,7 +35,7 @@ In this module, I implemented JWT authentication and created registration and lo
 | SQLAlchemy | Database models and interactions |
 | Pydantic | Data validation |
 | Argon2 | Password hashing |
-| PyJWT | JWT generation and validation |
+| PyJWT | JWT authentication |
 | HTML, CSS, JavaScript | Front-end development |
 | Jinja2 | HTML templates |
 | Docker | Application containerization |
@@ -81,7 +80,7 @@ Docker Compose manages the FastAPI application, PostgreSQL database, and pgAdmin
 
 | Page | URL |
 |---|---|
-| Calculator | http://localhost:8000 |
+| Calculator Dashboard | http://localhost:8000 |
 | Registration | http://localhost:8000/register |
 | Login | http://localhost:8000/login |
 | API Documentation | http://localhost:8000/docs |
@@ -91,52 +90,102 @@ Docker Compose manages the FastAPI application, PostgreSQL database, and pgAdmin
 
 The application uses SQLAlchemy and PostgreSQL to manage users and calculations.
 
-The User model includes:
+### User Model
 
+- User ID
 - Username
 - Email
 - Password hash
 - Account creation timestamp
 
-Pydantic schemas validate user information, while Argon2 securely hashes passwords before they are stored in the database.
+### Calculation Model
+
+- Calculation ID
+- First operand
+- Second operand
+- Calculation type
+- Result
+- User ID (foreign key)
+
+Each calculation is associated with a specific user through a foreign key. Users can only access and modify calculations associated with their own accounts.
 
 ## Authentication
 
 The application uses JSON Web Tokens (JWT) to authenticate users.
 
-- POST /register — Creates a new user account.
-- POST /login — Validates credentials and returns a JWT.
-- GET /me — Returns authenticated user information.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | /register | Register a new user |
+| POST | /login | Authenticate and return a JWT |
+| GET | /me | Retrieve authenticated user information |
 
-The registration page validates email addresses, password length, and password confirmation.
+After successful login, the JWT is stored in browser local storage and included in authenticated API requests. Logging out removes the token.
 
-After a successful login, the JWT is stored in browser local storage and included in authenticated API requests. Tokens expire after 30 minutes. Logging out removes the token from local storage.
+## BREAD Operations
+
+All calculation BREAD endpoints require JWT authentication.
+
+| Operation | Method | Endpoint | Purpose |
+|---|---|---|---|
+| Browse | GET | /calculations | Retrieve the user's calculations |
+| Read | GET | /calculations/{id} | Retrieve a specific calculation |
+| Edit | PUT | /calculations/{id} | Update an existing calculation |
+| Add | POST | /calculations | Create and save a calculation |
+| Delete | DELETE | /calculations/{id} | Delete a calculation |
+
+Unauthorized requests return HTTP 401. Requests for calculations that do not exist or belong to another user return HTTP 404.
+
+## Front-End Dashboard
+
+The calculator dashboard allows authenticated users to:
+
+- Enter operands and select an operation.
+- Calculate and save results.
+- Browse their calculation history.
+- View individual calculations.
+- Edit existing calculations.
+- Delete calculations with confirmation.
+- Log out of their account.
+
+Client-side and server-side validation prevent invalid calculations, including division by zero.
 
 ## Testing
 
-I used pytest and Playwright to verify the functionality of the application.
+I used pytest and Playwright to verify the functionality and security of the application.
 
 ### Local Test Results
 
 | Test Type | Results |
 |---|---|
-| Full test suite | 68 passed |
+| Full local test suite | 72 passed |
+| Calculation integration tests | 10 passed |
 | Authentication Playwright tests | 4 passed |
-| Overall code coverage | 92% |
+| Dashboard Playwright tests | 5 passed |
+| Application package code coverage | 97% |
 | Failed tests | 0 |
 
-### Playwright Authentication Tests
+The local test count includes eight redundant unit tests that were excluded from the GitHub commit.
 
-- Successful user registration
-- Successful user login
+### End-to-End Testing
+
+Playwright tests cover:
+
+- Successful registration and login
 - Short password validation
-- Invalid login credentials and HTTP 401 response
+- Invalid login credentials
+- Authenticated dashboard access
+- All five BREAD operations
+- Division by zero validation
+- Unauthorized access protection
+- Logout functionality
+
+Integration tests also verify that users cannot read, edit, or delete another user's calculations.
 
 ### Running Tests
 
-Stop the application container while keeping PostgreSQL running:
+Ensure PostgreSQL is running:
 
-    docker compose stop web
+    docker compose up -d db
 
 Create a separate test database if it does not already exist:
 
@@ -147,21 +196,33 @@ Configure the test database in PowerShell:
     $env:TEST_DATABASE_URL = "postgresql+psycopg2://postgres:postgres@localhost:5432/fastapi_test_db"
     $env:DATABASE_URL = $env:TEST_DATABASE_URL
 
+Generate a JWT secret if one is not already configured:
+
+    $env:JWT_SECRET_KEY = (python -c "import secrets; print(secrets.token_hex(32))")
+
 Run all tests:
 
-    python -m pytest tests/ -v
+    python -m pytest -v
 
-Run the authentication Playwright tests:
+Run unit tests:
 
-    python -m pytest tests/e2e/test_auth.py -v --no-cov
+    python -m pytest tests/unit/ -v
 
-The Playwright test fixture automatically starts the FastAPI server.
+Run integration tests:
+
+    python -m pytest tests/integration/ -v
+
+Run Playwright tests:
+
+    python -m pytest tests/e2e/ -v --no-cov
+
+The Playwright fixture automatically starts a dedicated FastAPI test server on port 8001 using the test database. This keeps automated browser testing separate from the main application running on port 8000.
 
 ## Docker
 
-Docker is used to containerize the FastAPI application and Docker Compose manages the application alongside PostgreSQL.
+Docker is used to containerize the FastAPI application, while Docker Compose manages the application and PostgreSQL services.
 
-Build the application:
+Build and run the application:
 
     docker compose up -d --build
 
@@ -169,7 +230,7 @@ Download the Docker image:
 
     docker pull dtm2222/module12-fastapi-calculator:latest
 
-The container requires a valid database connection and JWT secret for authentication functionality.
+The container requires a valid database connection and JWT secret.
 
 ## CI/CD Pipeline
 
@@ -179,24 +240,24 @@ The pipeline performs the following steps:
 
 1. Configures a PostgreSQL test database.
 2. Installs Python and Playwright dependencies.
-3. Configures a JWT secret for testing.
+3. Generates a JWT secret for testing.
 4. Runs unit, integration, and end-to-end tests.
 5. Builds the Docker image.
 6. Scans the image using Trivy.
-7. Deploys the image to Docker Hub after the required checks pass.
+7. Deploys the image to Docker Hub after all required checks pass.
 
 GitHub repository secrets are used to securely authenticate with Docker Hub.
 
 ## Challenges and What I Learned
 
-One of the biggest challenges in this module was getting JWT authentication, PostgreSQL, and Docker to work together. I encountered database connection issues because the application container was attempting to connect to PostgreSQL through localhost instead of the Docker database service.
+One of the biggest challenges in this module was connecting the existing JWT authentication system to the new BREAD operations. I had to update the database model, API endpoints, and front-end interface to ensure that users could only access their own calculations.
 
-After updating the environment variables and database connection, I was able to successfully register and authenticate users inside Docker.
+I also encountered issues with existing integration and Playwright tests because they were designed for the previous calculator interface. I resolved these issues by updating the tests to support authenticated requests and creating a separate test server on port 8001.
 
-This module helped me better understand how front-end applications communicate with APIs, how JWT authentication works, and how Playwright can automate testing of user interactions.
+Overall, this module helped me better understand API authorization, database relationships, front-end and back-end communication, and automated testing.
 
 ## Project Links
 
-**GitHub Repository:** https://github.com/dtm2222/module8_is601
-
-**Docker Hub Repository:** https://hub.docker.com/r/dtm2222/module12-fastapi-calculator
+- GitHub Repository: https://github.com/dtm2222/module8_is601
+- GitHub Actions: https://github.com/dtm2222/module8_is601/actions
+- Docker Hub: https://hub.docker.com/r/dtm2222/module12-fastapi-calculator
