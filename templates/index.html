@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -65,6 +65,50 @@
         #message {
             color: #b91c1c;
         }
+
+/* Calculation statistics dashboard */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.stat-card {
+    background: #f1f5f9;
+    border-radius: 8px;
+    padding: 18px;
+    border-left: 4px solid #2563eb;
+}
+
+.stat-card h3 {
+    font-size: 14px;
+    color: #64748b;
+    margin: 0 0 10px;
+}
+
+.stat-card p {
+    font-size: 26px;
+    font-weight: bold;
+    color: #1e293b;
+    margin: 0;
+}
+
+.operation-bar {
+    background: #e2e8f0;
+    border-radius: 5px;
+    height: 20px;
+    overflow: hidden;
+    margin: 5px 0 15px;
+}
+
+.operation-fill {
+    background: #2563eb;
+    height: 100%;
+    width: 0;
+    transition: width 0.3s;
+}
+
     </style>
 </head>
 
@@ -112,6 +156,52 @@
     <p id="message" role="alert"></p>
 
     <hr>
+
+<!-- Calculation Statistics Dashboard -->
+<section id="calculation-report">
+
+    <h2>Calculation Statistics</h2>
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <h3>Total Calculations</h3>
+            <p id="total-calculations">0</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Average Result</h3>
+            <p id="average-result">0</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Average First Number</h3>
+            <p id="average-operand-a">0</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Average Second Number</h3>
+            <p id="average-operand-b">0</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Most Used Operation</h3>
+            <p id="most-used-operation">N/A</p>
+        </div>
+
+    </div>
+
+    <h3>Operation Usage</h3>
+
+    <div id="operation-breakdown"></div>
+
+    <button type="button" onclick="loadReport()">
+        Refresh Statistics
+    </button>
+
+</section>
+
+<hr>
 
     <h2>Calculation History</h2>
 
@@ -198,6 +288,59 @@
         localStorage.removeItem("access_token");
         window.location.href = "/login";
     }
+// Load calculation dashboard statistics
+async function loadReport() {
+    try {
+        const report = await apiRequest("/reports/calculations");
+
+        document.getElementById("total-calculations").textContent =
+            report.total_calculations;
+
+        document.getElementById("average-result").textContent =
+            report.average_result.toFixed(2);
+
+        document.getElementById("average-operand-a").textContent =
+            report.average_operand_a.toFixed(2);
+
+        document.getElementById("average-operand-b").textContent =
+            report.average_operand_b.toFixed(2);
+
+        const labels = {
+            Add: "Addition",
+            Sub: "Subtraction",
+            Multiply: "Multiplication",
+            Divide: "Division"
+        };
+
+        document.getElementById("most-used-operation").textContent =
+            labels[report.most_used_operation] || "N/A";
+
+        const breakdown = document.getElementById("operation-breakdown");
+        breakdown.innerHTML = "";
+
+        Object.entries(report.operation_counts).forEach(([operation, count]) => {
+            const percentage = report.total_calculations > 0
+                ? (count / report.total_calculations) * 100
+                : 0;
+
+            const item = document.createElement("div");
+
+            item.innerHTML = `
+                <strong>${labels[operation]}: ${count}</strong>
+                <div class="operation-bar">
+                    <div class="operation-fill"
+                         style="width: ${percentage}%">
+                    </div>
+                </div>
+            `;
+
+            breakdown.appendChild(item);
+        });
+
+    } catch (error) {
+        showError(error);
+    }
+}
 
     // BROWSE: Retrieve calculation history
     async function loadCalculations() {
@@ -326,6 +469,7 @@
 
             resetForm();
             await loadCalculations();
+            await loadReport();
 
         } catch (error) {
             showError(error);
@@ -349,6 +493,7 @@
             }
 
             await loadCalculations();
+            await loadReport();
 
         } catch (error) {
             showError(error);
@@ -377,6 +522,7 @@
         try {
             await loadUser();
             await loadCalculations();
+            await loadReport();
         } catch (error) {
             showError(error);
         }

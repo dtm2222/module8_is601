@@ -5,7 +5,7 @@ from app.security import decode_access_token
 from app.schemas import UserEmailLogin, Token
 from app.security import create_access_token
 from app.models import Calculation
-from app.schemas import CalculationCreate, CalculationRead, CalculationUpdate
+from app.schemas import CalculationCreate, CalculationRead, CalculationUpdate, CalculationReport
 from app.calculation_factory import CalculationFactory
 
 
@@ -322,6 +322,13 @@ def delete_calculation(
             detail="Calculation not found"
         )
 
+# Retrieve calculation dashboard statistics
+@app.get("/reports/calculations", response_model=CalculationReport)
+def get_calculation_report(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return crud.get_calculation_report(db, current_user.id)
 
 if __name__ == "__main__":
     uvicorn.run(app, host="127.0.0.1", port=8000)

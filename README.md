@@ -1,4 +1,4 @@
-# FastAPI Calculator - PostgreSQL, JWT Authentication & BREAD Operations
+﻿# FastAPI Calculator - PostgreSQL, JWT Authentication & BREAD Operations
 
 ## Project Overview
 
@@ -157,14 +157,14 @@ I used pytest and Playwright to verify the functionality and security of the app
 
 | Test Type | Results |
 |---|---|
-| Full local test suite | 72 passed |
-| Calculation integration tests | 10 passed |
+| Full local test suite | 73 passed |
+| Calculation integration tests | 14 passed |
 | Authentication Playwright tests | 4 passed |
-| Dashboard Playwright tests | 5 passed |
+| Dashboard Playwright tests | 7 passed |
 | Application package code coverage | 97% |
 | Failed tests | 0 |
 
-The local test count includes eight redundant unit tests that were excluded from the GitHub commit.
+All 73 tests passed after removing a duplicate unit test file.
 
 ### End-to-End Testing
 
@@ -261,3 +261,39 @@ Overall, this module helped me better understand API authorization, database rel
 - GitHub Repository: https://github.com/dtm2222/module8_is601
 - GitHub Actions: https://github.com/dtm2222/module8_is601/actions
 - Docker Hub: https://hub.docker.com/r/dtm2222/module12-fastapi-calculator
+
+## Final Project: Calculation Statistics Dashboard
+
+For my final project, I expanded the calculator application by implementing a reporting dashboard that allows users to analyze their saved calculations.
+
+### New Features
+
+- Total number of calculations
+- Average calculation result
+- Average first and second operands
+- Most frequently used operation
+- Visual operation frequency bars
+- Automatic statistics updates after adding, editing, or deleting calculations
+- Manual statistics refresh
+- JWT-protected, user-specific reports
+
+### New API Endpoint
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | /reports/calculations | Retrieve authenticated user statistics |
+
+The reporting feature uses existing PostgreSQL records, SQLAlchemy database operations, and a Pydantic response model. No database schema changes were required.
+
+### Final Project Testing
+
+- 3 new unit tests
+- 4 new integration tests
+- 2 new Playwright end-to-end tests
+- 73 local tests passed
+- 97% application code coverage
+- 0 test failures
+
+Testing verifies report accuracy, empty calculation histories, authentication, user isolation, automatic dashboard updates, and invalid input handling.
+
+

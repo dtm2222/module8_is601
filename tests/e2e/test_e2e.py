@@ -153,3 +153,67 @@ def test_logout(authenticated_page, fastapi_server):
     assert page.evaluate(
         "localStorage.getItem('access_token')"
     ) is None
+
+
+@pytest.mark.e2e
+def test_report_dashboard(authenticated_page):
+    """Verify that dashboard statistics update automatically."""
+    page = authenticated_page
+
+    # Verify empty report
+    expect(page.locator("#calculation-report")).to_be_visible()
+    expect(page.locator("#total-calculations")).to_have_text("0")
+    expect(page.locator("#average-result")).to_have_text("0.00")
+
+    # Add a calculation
+    page.fill("#a", "10")
+    page.fill("#b", "5")
+    page.select_option("#type", "Add")
+    page.click("#save-button")
+
+    # Verify updated statistics
+    expect(page.locator("#total-calculations")).to_have_text("1")
+    expect(page.locator("#average-result")).to_have_text("15.00")
+    expect(page.locator("#most-used-operation")).to_have_text("Addition")
+
+    # Add another calculation
+    page.fill("#a", "20")
+    page.fill("#b", "5")
+    page.select_option("#type", "Multiply")
+    page.click("#save-button")
+
+    expect(page.locator("#total-calculations")).to_have_text("2")
+    expect(page.locator("#average-result")).to_have_text("57.50")
+    expect(page.locator("#average-operand-a")).to_have_text("15.00")
+    expect(page.locator("#average-operand-b")).to_have_text("5.00")
+
+    # Delete the multiplication calculation
+    row = page.locator("#calculation-history tr").filter(
+        has_text="Multiply"
+    )
+
+    page.once("dialog", lambda dialog: dialog.accept())
+    row.get_by_role("button", name="Delete", exact=True).click()
+
+    expect(page.locator("#total-calculations")).to_have_text("1")
+    expect(page.locator("#average-result")).to_have_text("15.00")
+
+
+@pytest.mark.e2e
+def test_report_invalid_calculation(authenticated_page):
+    """Verify invalid calculations do not affect statistics."""
+    page = authenticated_page
+
+    expect(page.locator("#average-result")).to_have_text("0.00")
+
+    page.fill("#a", "10")
+    page.fill("#b", "0")
+    page.select_option("#type", "Divide")
+    page.click("#save-button")
+
+    expect(page.locator("#message")).to_contain_text(
+        "Cannot divide by zero."
+    )
+
+    expect(page.locator("#total-calculations")).to_have_text("0")
+    expect(page.locator("#average-result")).to_have_text("0.00")

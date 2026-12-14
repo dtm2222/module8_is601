@@ -71,3 +71,12 @@ class CalculationRead(BaseModel):
     user_id: int
 
     model_config = ConfigDict(from_attributes=True)
+
+# Response schema for the calculation history dashboard
+class CalculationReport(BaseModel):
+    total_calculations: int
+    average_result: float
+    average_operand_a: float
+    average_operand_b: float
+    most_used_operation: str | None
+    operation_counts: dict[str, int]

@@ -98,3 +98,45 @@ def delete_calculation(
     db.commit()
 
     return True
+
+
+# Generate summary statistics from saved calculations
+def summarize_calculations(calculations):
+    total = len(calculations)
+
+    operation_counts = {
+        "Add": 0,
+        "Sub": 0,
+        "Multiply": 0,
+        "Divide": 0
+    }
+
+    for calculation in calculations:
+        operation_counts[calculation.type] += 1
+
+    return {
+        "total_calculations": total,
+        "average_result": (
+            round(sum(c.result for c in calculations) / total, 2)
+            if total else 0
+        ),
+        "average_operand_a": (
+            round(sum(c.a for c in calculations) / total, 2)
+            if total else 0
+        ),
+        "average_operand_b": (
+            round(sum(c.b for c in calculations) / total, 2)
+            if total else 0
+        ),
+        "most_used_operation": (
+            max(operation_counts, key=operation_counts.get)
+            if total else None
+        ),
+        "operation_counts": operation_counts
+    }
+
+
+# Retrieve statistics for the authenticated user
+def get_calculation_report(db: Session, user_id: int):
+    calculations = get_calculations(db, user_id)
+    return summarize_calculations(calculations)

@@ -358,3 +358,90 @@ def test_calculation_ownership(auth_client, db):
         db.rollback()
         db.delete(other_user)
         db.commit()
+
+
+def test_calculation_report(auth_client):
+    calculation_ids = []
+
+    try:
+        for payload in [
+            {"a": 10, "b": 5, "type": "Add"},
+            {"a": 20, "b": 5, "type": "Multiply"},
+            {"a": 8, "b": 2, "type": "Add"}
+        ]:
+            response = auth_client.post("/calculations", json=payload)
+            assert response.status_code == 201
+            calculation_ids.append(response.json()["id"])
+
+        response = auth_client.get("/reports/calculations")
+        assert response.status_code == 200
+
+        report = response.json()
+
+        assert report["total_calculations"] == 3
+        assert report["average_result"] == 41.67
+        assert report["average_operand_a"] == 12.67
+        assert report["average_operand_b"] == 4.0
+        assert report["most_used_operation"] == "Add"
+        assert report["operation_counts"]["Add"] == 2
+        assert report["operation_counts"]["Multiply"] == 1
+
+    finally:
+        for calculation_id in calculation_ids:
+            auth_client.delete(f"/calculations/{calculation_id}")
+
+
+def test_report_empty_history(auth_client):
+    response = auth_client.get("/reports/calculations")
+    assert response.status_code == 200
+
+    report = response.json()
+
+    assert report["total_calculations"] == 0
+    assert report["average_result"] == 0
+    assert report["most_used_operation"] is None
+    assert sum(report["operation_counts"].values()) == 0
+
+
+def test_report_unauthorized(client):
+    response = client.get("/reports/calculations")
+    assert response.status_code == 401
+
+
+def test_report_user_isolation(auth_client, db):
+    unique_id = uuid4().hex[:8]
+
+    other_user = User(
+        username=f"report_{unique_id}",
+        email=f"report_{unique_id}@example.com",
+        password_hash=hash_password("TestPassword123!")
+    )
+
+    db.add(other_user)
+    db.commit()
+    db.refresh(other_user)
+
+    try:
+        calculation = Calculation(
+            a=100,
+            b=100,
+            type="Add",
+            result=200,
+            user_id=other_user.id
+        )
+
+        db.add(calculation)
+        db.commit()
+
+        response = auth_client.get("/reports/calculations")
+
+        assert response.status_code == 200
+        assert response.json()["total_calculations"] == 0
+
+    finally:
+        db.rollback()
+        db.query(Calculation).filter(
+            Calculation.user_id == other_user.id
+        ).delete()
+        db.delete(other_user)
+        db.commit()
